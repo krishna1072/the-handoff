@@ -24,3 +24,18 @@ def test_sweep_one_call(tmp_path, raw_dir):
     assert rows[1]["buyer_rate"] <= rows[0]["buyer_rate"]  # a shorter window catches fewer buyers
     assert (tmp_path / "rep" / "sweep.csv").exists()
     assert cpath.read_text(encoding="utf-8") == before
+
+
+def test_only_writes_its_own_file(tmp_path, raw_dir, monkeypatch):
+    cfg = yaml.safe_load((cfgmod.ROOT / "config.yaml").read_text(encoding="utf-8"))
+    cfg["decisions"]["target_category"]["value"] = synth.TARGET
+    cfg["decisions"]["cutoff_date"]["value"] = synth.CUTOFF
+    cpath = tmp_path / "config.yaml"
+    cpath.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    rep = tmp_path / "rep"
+    rep.mkdir()
+    (rep / "sweep.csv").write_text("full table\n", encoding="utf-8")
+    monkeypatch.setattr(sw, "DEFAULT_GRID", {"horizon_days": [14]})
+    sw.main(["--config", str(cpath), "--raw-dir", str(raw_dir), "--reports-dir", str(rep), "--only", "horizon_days"])
+    assert (rep / "sweep.csv").read_text(encoding="utf-8") == "full table\n"
+    assert (rep / "sweep_horizon_days.csv").exists()

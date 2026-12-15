@@ -129,7 +129,7 @@ To see what each label call changes, one value at a time:
 
     python scripts\sweep.py
 
-It runs the pipeline once with the signed values and once per alternative (window 14 or 42 days, three other cutoffs, including new households, 4 or 12 weeks of history). It prints buyers, households set aside and the score for each, and writes `reports\sweep.csv`. It never changes `config.yaml` or the decision log. Add `--only horizon_days` to try one call.
+It runs the pipeline once with the signed values and once per alternative (window 14 or 42 days, three other cutoffs, including new households, 4 or 12 weeks of history). It prints buyers, households set aside and the score for each, and writes `reports\sweep.csv`. It never changes `config.yaml` or the decision log. Add `--only horizon_days` to try one call. That writes `reports\sweep_horizon_days.csv` and leaves the full table alone.
 
 ### What a run writes
 

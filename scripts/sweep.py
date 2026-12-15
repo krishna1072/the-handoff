@@ -6,7 +6,7 @@ written under reports/sweep/<run_id>/, and the summary goes to reports/sweep.csv
 
 Run from the repo folder, after download_data.py:
     python scripts/sweep.py
-    python scripts/sweep.py --only horizon_days
+    python scripts/sweep.py --only horizon_days   (writes reports/sweep_horizon_days.csv)
 """
 import argparse
 import copy
@@ -61,7 +61,7 @@ def one_run(cfg, tag, raw_dir, out_dir):
     }
 
 
-def sweep(grid, config_path=None, raw_dir=None, out_dir=None):
+def sweep(grid, config_path=None, raw_dir=None, out_dir=None, csv_name="sweep.csv"):
     base = cfgmod.load_config(config_path)
     out_dir = Path(out_dir or ROOT / base["paths"]["reports_dir"])
     sweep_dir = out_dir / "sweep"
@@ -72,7 +72,7 @@ def sweep(grid, config_path=None, raw_dir=None, out_dir=None):
             cfg["decisions"][name]["value"] = val
             tag = f"{name}-{val}".replace("/", "-")
             rows.append(dict(change=name, value=val, **one_run(cfg, tag, raw_dir, sweep_dir)))
-    with open(out_dir / "sweep.csv", "w", newline="", encoding="utf-8") as f:
+    with open(out_dir / csv_name, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()
         w.writerows(rows)
@@ -87,13 +87,15 @@ def main(argv=None):
     ap.add_argument("--only", help="sweep just this call, e.g. horizon_days")
     args = ap.parse_args(argv)
     grid = {args.only: DEFAULT_GRID[args.only]} if args.only else DEFAULT_GRID
-    rows = sweep(grid, args.config, args.raw_dir, args.reports_dir)
+    # A partial sweep gets its own file, so it never overwrites the full table.
+    csv_name = f"sweep_{args.only}.csv" if args.only else "sweep.csv"
+    rows = sweep(grid, args.config, args.raw_dir, args.reports_dir, csv_name)
     print()
     print(f"{'change':22s} {'value':16s} {'buyers':>8s} {'aside':>6s} {'AUC model':>10s} {'AUC rule':>9s}")
     for r in rows:
         print(f"{r['change']:22s} {str(r['value']):16s} {r['buyer_rate']:>8.1%} {r['set_aside']!s:>6s} "
               f"{r['auc_model']:>10.3f} {r['auc_rule']:>9.3f}")
-    print("\nwrote reports/sweep.csv. Nothing in config.yaml or the decision log was changed.")
+    print(f"\nwrote reports/{csv_name}. Nothing in config.yaml or the decision log was changed.")
     return 0
 
 
