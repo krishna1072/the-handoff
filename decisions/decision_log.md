@@ -8,11 +8,11 @@ record the call here. If the call changes a value, edit `config.yaml` by hand to
 
 | ID | Call | Owner | Options an agent may bring | Decided value | Decided by | Date | Why | Proposal file |
 |---|---|---|---|---|---|---|---|---|
-| D1 | Target category | person | Top categories by reach: `python -m handoff.run categories` | FROZEN PIZZA | Krishna Akurathi | 2026-12-15 | About 1 in 4 households (26.7%) buy it in the 28 days after the cutoff. Enough buyers and non-buyers, and an occasional buy, so the model has to beat the past-purchase rule. Staples (milk, bread, soft drinks) sit at 45-53% and are mostly habit | none |
-| D2 | Horizon (days after the cutoff that count as a buy) | person | 14, 28, 42 | 28 | Krishna Akurathi | 2026-12-15 | Repo default and the 4-week question the model answers. Fits inside the data (last trip 2017-12-31, store's local clock) | none |
-| D3 | Cutoff date (features use data before it, the label uses data after it) | person | Any date that leaves the full horizon inside the data | 2017-10-01 | Krishna Akurathi | 2026-12-15 | Repo default. Nine months of history before it, and the 28-day label window plus the earlier train cutoff fit inside the data | none |
-| D4 | How to treat new households (too little history) | person | `exclude_and_report`, `include_flagged` | exclude_and_report | Krishna Akurathi | 2026-12-15 | Repo default. Only 27 households are affected in the draft run, and they are listed in the label report, not hidden | none |
-| D5 | Minimum history weeks | agent recommends, person approves | 4, 8, 12 | 8 | Krishna Akurathi | 2026-12-15 | Repo default. Sets aside 27 of about 2,446 households | none |
+| D1 | Target category | person | Top categories by reach: `python -m handoff.run categories` | FROZEN PIZZA | Krishna Akurathi (repo owner) | 2026-12-15 | 26.9% of the 2,419 test households bought frozen pizza in the 28 days after the cutoff (run 20261215-200915-02ddf0). That gives enough buyers and non-buyers. It's an occasional buy, so the model has to beat the "bought it before" rule. Staples sit at 46–53% (milk 52.7%, bread 50.1%, soft drinks 46.0%) and are mostly habit. | none |
+| D2 | Horizon (days after the cutoff that count as a buy) | person | 14, 28, 42 | 28 | Krishna Akurathi (repo owner) | 2026-12-15 | The question is the next 4 weeks. The label window (Oct 1–28, 2017) fits inside the data, and the last trip is 2017-12-31 on the store's local clock. | none |
+| D3 | Cutoff date (features use data before it, the label uses data after it) | person | Any date that leaves the full horizon inside the data | 2017-10-01 | Krishna Akurathi (repo owner) | 2026-12-15 | Leaves nine months of history before the cutoff and room for a training cutoff 4 weeks earlier. It also keeps the label window clear of Thanksgiving and the December holidays. | none |
+| D4 | How to treat new households (too little history) | person | `exclude_and_report`, `include_flagged` | exclude_and_report | Krishna Akurathi (repo owner) | 2026-12-15 | 27 households have too little history to score fairly. Set them aside, but list them in the label report so nobody is dropped silently. | none |
+| D5 | Minimum history weeks | agent recommends, person approves | 4, 8, 12 | 8 | Krishna Akurathi (repo owner) | 2026-12-15 | Eight weeks gives every scored household at least two 4-week windows of history. It sets aside 27 of 2,446 households. | none |
 | D6 | Features allowed in the model | agent recommends, person approves | `all`, or a named list | pending (runs use `all` as a draft default) | | | All 14 features passed the 5 leakage checks in run 20261215-200915-02ddf0. Waiting for a person to approve | none |
 | D7 | Cut-off for who gets the offer (top share of scores) | person | Top 5, 10, 20 percent | pending (runs use 0.10 as a draft default) | | | Waiting for a person to decide | none |
 | D8 | Is the model good enough to use? | person | Evidence from the eval agent | | | | | |
@@ -21,4 +21,4 @@ record the call here. If the call changes a value, edit `config.yaml` by hand to
 
 Write anything else a future reader should know. For example, what you would change next time.
 
-- 2026-12-15: D1-D5 decided by Krishna Akurathi. D6, D7 and D8 are left open on purpose.
+- 2026-12-15: D2–D5 started as test defaults set by Claude under authority I gave it for testing. I reviewed and signed them the same day. D6 and D7 wait for Part 3. D8 is open.
