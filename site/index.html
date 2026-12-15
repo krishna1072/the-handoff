@@ -47,6 +47,7 @@
   .part .body{padding:14px 14px 16px}
   .part h3{margin:0 0 4px;font-size:20px}
   .part p{margin:0;color:var(--muted);font-size:15.5px}
+  a.part{color:inherit;text-decoration:none} a.part:hover h3{text-decoration:underline}
   .part.why{border-color:var(--grey)} .part.why .tag{background:var(--grey)}
   .part.loop{border-color:var(--orange)} .part.loop .tag{background:var(--orange)}
   .legend{font-size:14px;color:var(--muted);margin-top:12px}
@@ -123,7 +124,7 @@
       <h2>Six parts, four of them the 4Ds</h2>
       <p class="lede">Each part asks who owns one call. A new part comes out every two weeks.</p>
       <div class="parts">
-        <div class="part why"><div class="tag">Part 1 <em>Coming soon</em></div><div class="body"><h3>Why</h3><p>Good score, no owner. The handoff, the scorecard and the rules of the build.</p></div></div>
+        <a class="part why" href="https://medium.com/who-owns-the-call/the-handoff-part-1-good-score-no-owner-83b690698382"><div class="tag">Part 1 <em>Read it &rarr;</em></div><div class="body"><h3>Why</h3><p>Good score, no owner. The handoff, the scorecard and the rules of the build.</p></div></a>
         <div class="part"><div class="tag">Part 2 <em>Coming soon</em></div><div class="body"><h3>Data</h3><p>Who owns the label? The data agent builds it and checks for leakage.</p></div></div>
         <div class="part"><div class="tag">Part 3 <em>Coming soon</em></div><div class="body"><h3>Decisioning</h3><p>Which inputs go in, who gets the offer, and where is the cut-off?</p></div></div>
         <div class="part"><div class="tag">Part 4 <em>Coming soon</em></div><div class="body"><h3>Delivery</h3><p>What can stop an agent, and who approves? Stop checks and traces.</p></div></div>
@@ -149,17 +150,19 @@
   <section id="scorecard">
     <div class="wrap">
       <h2>The scorecard every part ends with</h2>
-      <p class="lede">What the agent did, the eval number, what a person caught in the trace, and whose call it was. The rows below only show the format.</p>
+      <p class="lede">What the agent did, the eval number, what a person caught in the trace, and whose call it was. The first rows come from Part 1.</p>
       <div class="tablewrap">
         <table>
           <thead><tr><th>What the agent did</th><th>Eval number</th><th>What a person caught</th><th>Whose call</th></tr></thead>
           <tbody>
-            <tr><td>Built the label: bought in the next 28 days = yes</td><td class="num">AUC 0.81</td><td class="caught">3,000 new shoppers dropped, nobody approved it</td><td class="who">Person decides</td></tr>
-            <tr><td>Built 20 features from past trips</td><td class="num">AUC 0.86 with the leak, 0.79 without it</td><td class="caught">One feature used data from after the cutoff date</td><td class="who">Agent recommends, person approves</td></tr>
+            <tr><td>Read the data files</td><td class="num">1,469,307 purchases; last trip showed as Jan 1, 2018</td><td class="caught">Time zone dropped on one run: 17% of purchases moved a day</td><td class="who">Agent decided. Nobody reviewed it.</td></tr>
+            <tr><td>Built the frozen pizza label</td><td class="num">26.9% of 2,419 test households bought</td><td class="caught">7 labels flipped with the clock</td><td class="who">Person decides. Signed in Part 2.</td></tr>
+            <tr><td>Ran 5 leakage checks</td><td class="num">5 of 5 passed</td><td class="caught">None of them checked the clock</td><td class="who">Agent runs the checks, person reads the result</td></tr>
+            <tr><td>Trained and scored the model</td><td class="num">AUC 0.80 vs 0.68 for the simple rule</td><td class="caught">Not reviewed yet</td><td class="who">Person decides if it is good enough</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Illustration only. Every number in this table is made up to show the layout. Real numbers appear in each part, from runs in the repo.</p>
+      <p class="note">Every number comes from a run in the repo. <code>python -m handoff.run all</code> and <code>python scripts\compare_clock.py</code> reproduce them.</p>
     </div>
   </section>
 
