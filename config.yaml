@@ -16,8 +16,8 @@ decisions:
   horizon_days:         {value: 28, owner: person, status: approved}
   cutoff_date:          {value: "2017-10-01", owner: person, status: approved}
   new_household_policy: {value: exclude_and_report, owner: person, status: approved}
-  offer_top_share:      {value: 0.10, owner: person, status: approved}
-  features_allowed:     {value: all, owner: agent_recommends, status: approved}
+  offer_top_share:      {value: 0.10, owner: person, status: pending}
+  features_allowed:     {value: all, owner: agent_recommends, status: pending}
   min_history_weeks:    {value: 8, owner: agent_recommends, status: approved}
   leak_corr_threshold:  {value: 0.90, owner: agent, status: approved}
   random_seed:          {value: 42, owner: agent, status: approved}
