@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Handoff | Who Owns the Call?</title>
+<meta name="description" content="A build log: AI agents build a simple predictive model, and a person owns every key call. Code, rules and scorecard for the series.">
+<meta property="og:title" content="The Handoff">
+<meta property="og:description" content="Building a predictive model with AI agents, and deciding who owns each call.">
+<meta property="og:image" content="/parts.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231e2430'/><path d='M8 17h10m-4-5 5 5-5 5' stroke='%23eb6834' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root{
+    --bg:#fcfcfb; --ink:#1e2430; --muted:#5b6170; --line:#e4e5e8; --card:#ffffff;
+    --blue:#2a78d6; --orange:#eb6834; --green:#1baf7a; --grey:#8c8c8c; --soft:#f3f4f6;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+  header.top{border-bottom:1px solid var(--line);background:var(--card)}
+  header.top .wrap{display:flex;justify-content:space-between;align-items:center;height:58px;gap:16px}
+  .brand{font-weight:700;letter-spacing:.2px;color:var(--ink);text-decoration:none;font-size:15px}
+  .brand span{color:var(--orange)}
+  .brand .pub{font-weight:700}
+  nav a{margin-left:18px;font-size:15px;color:var(--muted);text-decoration:none}
+  nav a:hover{color:var(--ink)}
+  .hero{padding-top:64px;padding-bottom:40px}
+  .kicker{font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+  h1{font-size:clamp(40px,7vw,64px);line-height:1.05;margin:0 0 14px;letter-spacing:-1px}
+  .sub{font-size:clamp(18px,2.4vw,22px);color:var(--muted);max-width:720px;margin:0 0 26px}
+  .btns{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-block;padding:11px 18px;border-radius:9px;font-weight:600;font-size:15px;text-decoration:none;border:1.5px solid var(--ink)}
+  .btn.primary{background:var(--ink);color:#fff}
+  .btn.ghost{color:var(--ink);background:transparent}
+  section{padding:38px 0;border-top:1px solid var(--line)}
+  h2{font-size:26px;line-height:1.2;margin:0 0 6px;letter-spacing:-.3px}
+  .lede{color:var(--muted);margin:0 0 22px;max-width:760px}
+  p{max-width:760px}
+  .parts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .part{background:var(--card);border:2px solid var(--blue);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+  .part .tag{background:var(--blue);color:#fff;font-weight:700;font-size:14px;padding:8px 14px;display:flex;justify-content:space-between}
+  .part .tag em{font-style:normal;font-weight:600;opacity:.85}
+  .part .body{padding:14px 14px 16px}
+  .part h3{margin:0 0 4px;font-size:20px}
+  .part p{margin:0;color:var(--muted);font-size:15.5px}
+  .part.why{border-color:var(--grey)} .part.why .tag{background:var(--grey)}
+  .part.loop{border-color:var(--orange)} .part.loop .tag{background:var(--orange)}
+  .legend{font-size:14px;color:var(--muted);margin-top:12px}
+  .legend b{color:var(--blue)}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:15.5px}
+  th{background:var(--ink);color:#fff;text-align:left;font-weight:600;padding:11px 14px}
+  td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:var(--soft)}
+  .num{color:var(--blue);font-weight:700}
+  .caught{color:var(--orange)}
+  .who{color:var(--green);font-weight:700}
+  .note{font-size:14px;color:var(--muted);margin-top:10px}
+  .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .level{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .level b{display:block;font-size:17px;margin-bottom:4px}
+  .level p{margin:0;color:var(--muted);font-size:15.5px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+  ol.steps{padding-left:22px;max-width:760px}
+  ol.steps li{margin:0 0 10px}
+  code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:14.5px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  ul.rules{padding-left:20px;max-width:760px}
+  ul.rules li{margin:0 0 8px}
+  footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--muted);font-size:14.5px}
+  footer p{margin:0 0 6px;max-width:none}
+  @media (max-width:820px){
+    .parts,.levels{grid-template-columns:1fr 1fr}
+    nav a.hide-sm{display:none}
+  }
+  @media (max-width:540px){
+    body{font-size:16.5px}
+    .parts,.levels{grid-template-columns:1fr}
+    .hero{padding-top:40px;padding-bottom:28px}
+    .brand .pub{display:none}
+    nav a{margin-left:12px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><b class="pub">Who Owns the Call? <span>/</span> </b>The Handoff</a>
+    <nav>
+      <a href="#parts">Parts</a>
+      <a href="#scorecard" class="hide-sm">Scorecard</a>
+      <a href="#run">Run it</a>
+      <a href="https://github.com/krishna1072/the-handoff">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <p class="kicker">A build log in six parts</p>
+    <h1>The Handoff</h1>
+    <p class="sub">Building a predictive model with AI agents, and deciding who owns each call.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://medium.com/who-owns-the-call">Read the series on Medium</a>
+      <a class="btn ghost" href="https://github.com/krishna1072/the-handoff">See the code on GitHub</a>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>What this is</h2>
+      <p>AI agents can build a model in an afternoon. The score can look good. Then someone asks who decided which shoppers to drop, or what counts as a buy, and nobody can say.</p>
+      <p>So we are letting agents build one simple model in public, and writing down who owns each call. The model answers one question: will a household buy a category in the next 4 weeks, yes or no. It is simple on purpose, so you can watch the agents and not the model.</p>
+      <p>Every number we publish comes from a run you can repeat. When an agent gets something wrong, that goes in too.</p>
+    </div>
+  </section>
+
+  <section id="parts">
+    <div class="wrap">
+      <h2>Six parts, four of them the 4Ds</h2>
+      <p class="lede">Each part asks who owns one call. A new part comes out every two weeks.</p>
+      <div class="parts">
+        <div class="part why"><div class="tag">Part 1 <em>Coming soon</em></div><div class="body"><h3>Why</h3><p>Good score, no owner. The handoff, the scorecard and the rules of the build.</p></div></div>
+        <div class="part"><div class="tag">Part 2 <em>Coming soon</em></div><div class="body"><h3>Data</h3><p>Who owns the label? The data agent builds it and checks for leakage.</p></div></div>
+        <div class="part"><div class="tag">Part 3 <em>Coming soon</em></div><div class="body"><h3>Decisioning</h3><p>Which inputs go in, who gets the offer, and where is the cut-off?</p></div></div>
+        <div class="part"><div class="tag">Part 4 <em>Coming soon</em></div><div class="body"><h3>Delivery</h3><p>What can stop an agent, and who approves? Stop checks and traces.</p></div></div>
+        <div class="part"><div class="tag">Part 5 <em>Coming soon</em></div><div class="body"><h3>Demonstrate</h3><p>Did the model and the agents do the job, on weeks the model never saw?</p></div></div>
+        <div class="part loop"><div class="tag">Part 6 <em>Coming soon</em></div><div class="body"><h3>Close the loop</h3><p>One scorecard across the 4Ds. Who owned each call, and what we learned.</p></div></div>
+      </div>
+      <p class="legend"><b>Blue</b> = the 4Ds: Data, Decisioning, Delivery, Demonstrate.</p>
+    </div>
+  </section>
+
+  <section id="levels">
+    <div class="wrap">
+      <h2>Not every step is handed over the same way</h2>
+      <p class="lede">The agents are Claude Code subagents. Each has a short role file and only the tools its job needs. Each step sits at one of three levels.</p>
+      <div class="levels">
+        <div class="level"><b><span class="dot" style="background:var(--blue)"></span>The agent decides</b><p>Small, low risk and easy to undo, such as model settings inside the chosen model type.</p></div>
+        <div class="level"><b><span class="dot" style="background:var(--orange)"></span>The agent recommends, a person approves</b><p>The agent brings the option and the evidence, such as which features to keep. A person says yes or no.</p></div>
+        <div class="level"><b><span class="dot" style="background:var(--green)"></span>A person decides</b><p>The agent stays out, such as what counts as a buyer, or who gets the offer.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="scorecard">
+    <div class="wrap">
+      <h2>The scorecard every part ends with</h2>
+      <p class="lede">What the agent did, the eval number, what a person caught in the trace, and whose call it was. The rows below only show the format.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>What the agent did</th><th>Eval number</th><th>What a person caught</th><th>Whose call</th></tr></thead>
+          <tbody>
+            <tr><td>Built the label: bought in the next 28 days = yes</td><td class="num">AUC 0.81</td><td class="caught">3,000 new shoppers dropped, nobody approved it</td><td class="who">Person decides</td></tr>
+            <tr><td>Built 20 features from past trips</td><td class="num">AUC 0.86 with the leak, 0.79 without it</td><td class="caught">One feature used data from after the cutoff date</td><td class="who">Agent recommends, person approves</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Illustration only. Every number in this table is made up to show the layout. Real numbers appear in each part, from runs in the repo.</p>
+    </div>
+  </section>
+
+  <section id="calls">
+    <div class="wrap">
+      <h2>Who owns which call</h2>
+      <p class="lede">Person-owned calls stay pending until a person approves them. A hook stops any agent from changing them.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Call</th><th>Owner</th><th>What the agent does</th></tr></thead>
+          <tbody>
+            <tr><td>Target category</td><td class="who">Person</td><td>Lists categories and how many households buy them. Does not pick.</td></tr>
+            <tr><td>Horizon (28 days)</td><td class="who">Person</td><td>Reports what changes if it moves.</td></tr>
+            <tr><td>Cutoff date</td><td class="who">Person</td><td>Checks the horizon fits inside the data.</td></tr>
+            <tr><td>New households with little history</td><td class="who">Person</td><td>Counts them and applies the policy a person chose.</td></tr>
+            <tr><td>Features allowed</td><td class="who">Agent recommends, person approves</td><td>Proposes the list and what to drop, with evidence.</td></tr>
+            <tr><td>Cut-off for who gets the offer</td><td class="who">Person</td><td>Shows lift and capture at several shares.</td></tr>
+            <tr><td>Model settings inside the model type</td><td class="who">Agent</td><td>Decides, and says what it tried.</td></tr>
+            <tr><td>Is the model good enough to use</td><td class="who">Person</td><td>Brings the evidence.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="run">
+    <div class="wrap">
+      <h2>Run it yourself</h2>
+      <p class="lede">You need Python 3.11 or newer, Git, Claude Code and a Claude plan. The full Windows steps are in the <a href="https://github.com/krishna1072/the-handoff#readme">README</a>.</p>
+      <ol class="steps">
+        <li>Get the code: <code>git clone https://github.com/krishna1072/the-handoff</code></li>
+        <li>Install the packages in a virtual environment: <code>python -m pip install -r requirements.txt</code> and <code>python -m pip install -e .</code></li>
+        <li>Download the data: <code>python scripts/download_data.py</code></li>
+        <li>Check everything works on made-up data: <code>python -m pytest -q</code></li>
+        <li>Start <code>claude</code> in the repo folder and ask the orchestrator to run a part.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="wrap">
+      <h2>The rules of the build</h2>
+      <ul class="rules">
+        <li><b>Public data only.</b> The Complete Journey 2.0 from 84.51°, through the completejourney R package (CC0). The data is not stored in the repo.</li>
+        <li><b>Personal accounts.</b> Everything runs on personal accounts and a personal laptop.</li>
+        <li><b>Code in the open.</b> The full code is on GitHub. The posts carry short snippets.</li>
+        <li><b>Honest about failures.</b> When an agent gets something wrong, that is the story.</li>
+        <li><b>Every number from a run.</b> If a run did not produce it, it does not appear. Made-up numbers are labelled.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>The Handoff is a series by Krishna Akurathi in <a href="https://medium.com/who-owns-the-call">Who Owns the Call?</a> Views are my own.</p>
+    <p>Data: The Complete Journey 2.0 from 84.51°, via the completejourney R package (CC0). Code: MIT license.</p>
+  </div>
+</footer>
+</body>
+</html>

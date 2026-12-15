@@ -1,0 +1,23 @@
+# data (keep the folder, not the files)
+data/*
+!data/.gitkeep
+
+# run outputs (the scorecard files are kept on purpose)
+reports/runs/
+reports/latest_run.txt
+reports/run_log.jsonl
+
+# traces (keep only the README)
+traces/*
+!traces/README.md
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# local Claude Code settings
+.claude/settings.local.json

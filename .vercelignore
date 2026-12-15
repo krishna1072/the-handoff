@@ -1,0 +1,13 @@
+data/
+reports/
+traces/
+tests/
+src/
+scripts/
+.claude/
+decisions/
+docs/
+*.py
+requirements.txt
+pyproject.toml
+config.yaml
