@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 from . import config as cfgmod
 from . import data as datamod
@@ -32,6 +33,10 @@ class Ctx:
 
     def __init__(self, args):
         self.cfg = cfgmod.load_config(args.config)
+        skip = {"target_category"} if args.target else set()
+        if args.cutoff:
+            skip.add("cutoff_date")
+        self.entered = ask_person(self.cfg, skip) if args.ask else {}
         v = lambda n: cfgmod.value(self.cfg, n)  # noqa: E731
         self.raw_dir = Path(args.raw_dir or self.cfg["paths"]["raw_dir"])
         self.reports_dir = Path(args.reports_dir or self.cfg["paths"]["reports_dir"])
@@ -47,6 +52,8 @@ class Ctx:
         self.seed = int(v("random_seed"))
         self.overrides = {k: val for k, val in
                           [("target", args.target), ("cutoff", args.cutoff)] if val}
+        if self.entered:
+            self.overrides["entered_by_person"] = self.entered
         self.pending = cfgmod.pending_person_calls(self.cfg)
         self.run_id = args.run_id or self._latest_or_new(args.stage)
         self.out = self.reports_dir / "runs" / self.run_id
@@ -65,6 +72,26 @@ class Ctx:
         if self.target not in set(tx["product_category"]):
             raise SystemExit(f"target category {self.target!r} is not in the data. "
                              "Run: python -m handoff.run categories")
+
+
+def ask_person(cfg, skip=(), ask=None):
+    """Prompt for each person-owned call. Enter keeps the config value.
+    Answers apply to this run only and count as approved; config.yaml is not changed."""
+    ask = ask or input
+    print("Enter a value for each call, or press Enter to keep the one shown.")
+    entered = {}
+    for name, d in cfg["decisions"].items():
+        if d["owner"] not in ("person", "agent_recommends") or name in skip:
+            continue
+        try:
+            raw = ask(f"  {name} [{d['value']}]: ").strip()
+        except EOFError:
+            raw = ""
+        if raw:
+            d["value"] = raw if name in ("target_category", "cutoff_date") else yaml.safe_load(raw)
+        d["status"] = "approved"
+        entered[name] = d["value"]
+    return entered
 
 
 def new_run_id(cfg):
@@ -226,6 +253,8 @@ def main(argv=None):
     p.add_argument("--scorecard-part", help="append a scorecard row for each stage, tagged with this part")
     p.add_argument("--caught", help="text for 'what_a_person_caught' in the scorecard row")
     p.add_argument("--strict", action="store_true", help="stop if a person-owned call is still pending")
+    p.add_argument("--ask", action="store_true",
+                   help="prompt a person for each person-owned call (Enter keeps the config value)")
     args = p.parse_args(argv)
 
     ctx = Ctx(args)

@@ -1,0 +1,6 @@
+part,step,what_the_agent_did,eval_number,what_a_person_caught,whose_call,run_id,timestamp
+2,label,"built labels for target 'FROZEN PIZZA' at cutoffs 2017-09-03 (train) and 2017-10-01 (test); 27 short-history households (exclude_and_report), 27 set aside","2419 households in test, 26.8% positive",not reviewed yet,"person (target, horizon, cutoff, new households)",20261215-183737-02ddf0,2026-12-15T18:37:39+00:00
+2,features,"built 14 features from data before each cutoff, windows listed in feature_spec.json","14 features, latest source date 2017-09-30",not reviewed yet,"agent recommends, person approves (features allowed)",20261215-183737-02ddf0,2026-12-15T18:37:42+00:00
+2,leakage,ran 5 leakage checks,5/5 checks passed,not reviewed yet,"agent decides the check, person reads the result",20261215-183737-02ddf0,2026-12-15T18:37:44+00:00
+2,train,"trained HistGradientBoostingClassifier on 2401 train rows, 14 features",train 2401 rows / test 2419 rows,not reviewed yet,"agent decides (model settings), person approves model type",20261215-183737-02ddf0,2026-12-15T18:37:44+00:00
+2,evaluate,scored the test weeks with the rule and the model and computed metrics,AUC model 0.796 vs rule 0.677; capture top 10% 0.261 vs 0.198,not reviewed yet,person (who gets the offer: cut-off share),20261215-183737-02ddf0,2026-12-15T18:37:45+00:00

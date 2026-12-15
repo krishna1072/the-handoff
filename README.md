@@ -107,6 +107,14 @@ You can also run the whole thing yourself, with no agents:
 Without `--target`, it uses `target_category` from `config.yaml`. With a pending value it stops and tells you why.
 A run with pending person-owned calls is a draft. It says so at the top.
 
+To enter the calls at run time instead of editing `config.yaml`, add `--ask`:
+
+    python -m handoff.run all --ask
+
+It asks for each person-owned call and shows the value from `config.yaml`. Press Enter to keep it, or type a new one.
+Answers count for that run only. They go in `reports\run_log.jsonl` under `entered_by_person`, and `config.yaml` is not changed.
+Without `--ask` nothing waits: the run uses the values in `config.yaml`.
+
 ### What a run writes
 
 Everything goes to `reports\runs\<run_id>\`: labels, a label report (including how many households had too little history and what was done with them), features, `feature_spec.json` (the window each feature uses), `leakage_report.json`, test scores, `metrics.md`, `calibration.csv`.

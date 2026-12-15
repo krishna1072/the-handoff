@@ -3,8 +3,10 @@ import math
 
 import pandas as pd
 import pytest
+import yaml
 
 import synth
+from handoff import config as cfgmod
 from handoff import evaluate, features, label, leakage, run, scorecard
 
 CUT = pd.Timestamp(synth.CUTOFF)
@@ -105,9 +107,43 @@ def test_run_stops_when_leakage_check_fails(tmp_path, raw_dir, monkeypatch):
     assert not (tmp_path / "runs" / rid / "metrics.json").exists()
 
 
+def _pending_config(tmp_path):
+    text = (cfgmod.ROOT / "config.yaml").read_text(encoding="utf-8")
+    cfg = yaml.safe_load(text)
+    cfg["decisions"]["target_category"] = {"value": "TO BE DECIDED", "owner": "person", "status": "pending"}
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    return path
+
+
 def test_pending_target_is_refused(tmp_path, raw_dir):
     with pytest.raises(SystemExit):
-        run.main(["label", "--raw-dir", str(raw_dir), "--reports-dir", str(tmp_path)])
+        run.main(["label", "--config", str(_pending_config(tmp_path)), "--raw-dir", str(raw_dir),
+                  "--reports-dir", str(tmp_path)])
+
+
+def test_ask_lets_a_person_enter_calls(tmp_path, raw_dir, monkeypatch):
+    answers = {"target_category": synth.TARGET, "new_household_policy": "include_flagged"}
+    monkeypatch.setattr("builtins.input", lambda prompt="": answers.get(prompt.split("[")[0].strip(), ""))
+    cfg_path = _pending_config(tmp_path)
+    run.main(["label", "--ask", "--config", str(cfg_path), "--raw-dir", str(raw_dir),
+              "--reports-dir", str(tmp_path)])
+    log = json.loads((tmp_path / "run_log.jsonl").read_text().strip().splitlines()[-1])
+    entered = log["overrides"]["entered_by_person"]
+    assert entered["target_category"] == synth.TARGET
+    assert entered["new_household_policy"] == "include_flagged"
+    assert entered["horizon_days"] == 28
+    assert log["draft_pending_person_calls"] == []
+    assert yaml.safe_load(cfg_path.read_text())["decisions"]["target_category"]["value"] == "TO BE DECIDED"
+
+
+def test_ask_with_no_input_keeps_defaults(tmp_path):
+    cfg = yaml.safe_load((cfgmod.ROOT / "config.yaml").read_text(encoding="utf-8"))
+    def no_input(prompt=""):
+        raise EOFError
+    entered = run.ask_person(cfg, ask=no_input)
+    assert entered["horizon_days"] == cfg["decisions"]["horizon_days"]["value"]
+    assert all(cfg["decisions"][k]["status"] == "approved" for k in entered)
 
 
 def test_metric_functions_on_known_values():
