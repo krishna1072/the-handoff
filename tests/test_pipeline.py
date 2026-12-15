@@ -125,6 +125,7 @@ def test_pending_target_is_refused(tmp_path, raw_dir):
 def test_ask_lets_a_person_enter_calls(tmp_path, raw_dir, monkeypatch):
     answers = {"target_category": synth.TARGET, "new_household_policy": "include_flagged"}
     monkeypatch.setattr("builtins.input", lambda prompt="": answers.get(prompt.split("[")[0].strip(), ""))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
     cfg_path = _pending_config(tmp_path)
     run.main(["label", "--ask", "--config", str(cfg_path), "--raw-dir", str(raw_dir),
               "--reports-dir", str(tmp_path)])
@@ -137,13 +138,29 @@ def test_ask_lets_a_person_enter_calls(tmp_path, raw_dir, monkeypatch):
     assert yaml.safe_load(cfg_path.read_text())["decisions"]["target_category"]["value"] == "TO BE DECIDED"
 
 
-def test_ask_with_no_input_keeps_defaults(tmp_path):
+def test_ask_with_no_input_approves_nothing(tmp_path):
     cfg = yaml.safe_load((cfgmod.ROOT / "config.yaml").read_text(encoding="utf-8"))
+    before = {k: d["status"] for k, d in cfg["decisions"].items()}
     def no_input(prompt=""):
         raise EOFError
-    entered = run.ask_person(cfg, ask=no_input)
-    assert entered["horizon_days"] == cfg["decisions"]["horizon_days"]["value"]
-    assert all(cfg["decisions"][k]["status"] == "approved" for k in entered)
+    with pytest.raises(SystemExit):
+        run.ask_person(_pending_cfg_dict(), ask=no_input)
+    assert {k: d["status"] for k, d in cfg["decisions"].items()} == before
+
+
+def test_ask_refuses_without_a_terminal(tmp_path, raw_dir, monkeypatch):
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    cfg_path = _pending_config(tmp_path)
+    with pytest.raises(SystemExit):
+        run.main(["label", "--ask", "--config", str(cfg_path), "--raw-dir", str(raw_dir),
+                  "--reports-dir", str(tmp_path)])
+    assert not (tmp_path / "run_log.jsonl").exists()
+
+
+def _pending_cfg_dict():
+    cfg = yaml.safe_load((cfgmod.ROOT / "config.yaml").read_text(encoding="utf-8"))
+    cfg["decisions"]["target_category"] = {"value": "TO BE DECIDED", "owner": "person", "status": "pending"}
+    return cfg
 
 
 def test_metric_functions_on_known_values():

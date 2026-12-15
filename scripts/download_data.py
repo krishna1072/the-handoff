@@ -25,6 +25,10 @@ NEEDED = {
                  "product_type", "package_size"],
 }
 
+# The package stores transaction_timestamp in this time zone (the R column's tzone attribute).
+# pyreadr drops the time zone and returns UTC clock times, which moves evening trips to the next day.
+DATA_TZ = "America/New_York"
+
 FALLBACK = """
 Fallback: use R (install R from https://cran.r-project.org/ first), then run this in R:
 
@@ -60,8 +64,18 @@ def convert(name, df):
         if c in df.columns:
             df[c] = df[c].astype(str)
     if name == "transactions":
-        df["transaction_timestamp"] = df["transaction_timestamp"].astype(str)
+        df["transaction_timestamp"] = to_local_clock(df["transaction_timestamp"])
     return df
+
+
+def to_local_clock(col):
+    """UTC times from pyreadr -> the store's local clock time, as text without a zone."""
+    import pandas as pd
+
+    ts = pd.to_datetime(col)
+    if ts.dt.tz is None:
+        ts = ts.dt.tz_localize("UTC")
+    return ts.dt.tz_convert(DATA_TZ).dt.tz_localize(None).dt.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def main():
@@ -80,6 +94,9 @@ def main():
                 df = convert(name, read_r_file(dest))
                 df.to_csv(out / f"{name}.csv", index=False)
                 print(f"  wrote {out / (name + '.csv')}: {len(df):,} rows")
+                if name == "transactions":
+                    ts = df["transaction_timestamp"]
+                    print(f"  first and last trip ({DATA_TZ} clock): {ts.min()} to {ts.max()}")
     except Exception as e:  # keep it plain: say what failed, then show the fallback
         print(f"\nDownload failed: {type(e).__name__}: {e}")
         print(FALLBACK)

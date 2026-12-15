@@ -6,3 +6,4 @@ pyyaml
 pytest
 # pyreadr is only used by scripts/download_data.py (imported lazily).
 pyreadr
+tzdata

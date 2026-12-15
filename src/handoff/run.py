@@ -76,8 +76,14 @@ class Ctx:
 
 def ask_person(cfg, skip=(), ask=None):
     """Prompt for each person-owned call. Enter keeps the config value.
-    Answers apply to this run only and count as approved; config.yaml is not changed."""
-    ask = ask or input
+    Answers apply to this run only and count as approved; config.yaml is not changed.
+    Only a person at a keyboard can answer: with no terminal (an agent's shell) it stops,
+    and no answer never counts as approval."""
+    if ask is None:
+        if not sys.stdin.isatty():
+            raise SystemExit("--ask needs a person at the keyboard. Run this command yourself in a terminal. "
+                             "Nothing was approved.")
+        ask = input
     print("Enter a value for each call, or press Enter to keep the one shown.")
     entered = {}
     for name, d in cfg["decisions"].items():
@@ -86,7 +92,7 @@ def ask_person(cfg, skip=(), ask=None):
         try:
             raw = ask(f"  {name} [{d['value']}]: ").strip()
         except EOFError:
-            raw = ""
+            raise SystemExit("No answer was given, so nothing was approved.")
         if raw:
             d["value"] = raw if name in ("target_category", "cutoff_date") else yaml.safe_load(raw)
         d["status"] = "approved"
