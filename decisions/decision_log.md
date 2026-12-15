@@ -21,4 +21,4 @@ record the call here. If the call changes a value, edit `config.yaml` by hand to
 
 Write anything else a future reader should know. For example, what you would change next time.
 
-- 2026-12-15: D2–D5 started as test defaults set by Claude under authority I gave it for testing. I reviewed and signed them the same day. D6 and D7 wait for Part 3. D8 is open.
+- 2026-12-15: D2–D5 began as repo defaults. I reviewed and signed them. D6 and D7 wait for Part 3. D8 is open.
