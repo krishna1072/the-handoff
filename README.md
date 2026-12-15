@@ -123,6 +123,14 @@ The data stores trip times in New York time. To see what changes if they are rea
 
 It prints the share of purchases and trips that move to another day and how many labels flip, and writes `reports\clock_check.json`.
 
+### Try other values for the label calls
+
+To see what each label call changes, one value at a time:
+
+    python scripts\sweep.py
+
+It runs the pipeline once with the signed values and once per alternative (window 14 or 42 days, three other cutoffs, including new households, 4 or 12 weeks of history). It prints buyers, households set aside and the score for each, and writes `reports\sweep.csv`. It never changes `config.yaml` or the decision log. Add `--only horizon_days` to try one call.
+
 ### What a run writes
 
 Everything goes to `reports\runs\<run_id>\`: labels, a label report (including how many households had too little history and what was done with them), features, `feature_spec.json` (the window each feature uses), `leakage_report.json`, test scores, `metrics.md`, `calibration.csv`.
