@@ -115,6 +115,14 @@ It asks for each person-owned call and shows the value from `config.yaml`. Press
 Answers count for that run only. They go in `reports\run_log.jsonl` under `entered_by_person`, and `config.yaml` is not changed.
 Without `--ask` nothing waits: the run uses the values in `config.yaml`.
 
+### Check the data's clock
+
+The data stores trip times in New York time. To see what changes if they are read as UTC instead:
+
+    python scripts\compare_clock.py
+
+It prints the share of purchases and trips that move to another day and how many labels flip, and writes `reports\clock_check.json`.
+
 ### What a run writes
 
 Everything goes to `reports\runs\<run_id>\`: labels, a label report (including how many households had too little history and what was done with them), features, `feature_spec.json` (the window each feature uses), `leakage_report.json`, test scores, `metrics.md`, `calibration.csv`.
