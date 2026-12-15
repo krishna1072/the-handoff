@@ -1,0 +1,4 @@
+change,value,households_in_model,set_aside,buyers,buyer_rate,auc_model,auc_rule,capture_top_model,capture_top_rule,run_id
+signed values,,2419,27,651,0.269119,0.794876,0.677905,0.254992,0.198157,signed
+horizon_days,14,2419,27,419,0.173212,0.776132,0.682576,0.307876,0.224344,horizon_days-14
+horizon_days,42,2419,27,806,0.333196,0.815249,0.68304,0.244417,0.199752,horizon_days-42

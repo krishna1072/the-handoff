@@ -1,0 +1,31 @@
+{
+  "purchases": 1469307,
+  "purchases_moved": 250533,
+  "share_purchases_moved": 0.1705,
+  "trips": 155848,
+  "trips_moved": 28571,
+  "last_trip_store_clock": "2017-12-31",
+  "last_trip_read_as_utc": "2018-01-01",
+  "labels": {
+    "train": {
+      "cutoff": "2017-09-03",
+      "households_labelled": 2432,
+      "flipped": 6,
+      "flipped_in_model": 6,
+      "buyers_store_clock": 588,
+      "buyers_read_as_utc": 588,
+      "only_in_one_version": 0
+    },
+    "test": {
+      "cutoff": "2017-10-01",
+      "households_labelled": 2446,
+      "flipped": 7,
+      "flipped_in_model": 7,
+      "buyers_store_clock": 656,
+      "buyers_read_as_utc": 653,
+      "only_in_one_version": 0
+    }
+  },
+  "share_trips_moved": 0.1833,
+  "target_category": "FROZEN PIZZA"
+}
