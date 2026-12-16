@@ -124,7 +124,7 @@
       <h2>Six parts, four of them the 4Ds</h2>
       <p class="lede">Each part asks who owns one call. A new part comes out every two weeks.</p>
       <div class="parts">
-        <a class="part why" href="https://medium.com/who-owns-the-call/the-handoff-part-1-good-score-no-owner-83b690698382"><div class="tag">Part 1 <em>Read it &rarr;</em></div><div class="body"><h3>Why</h3><p>Good score, no owner. The handoff, the scorecard and the rules of the build.</p></div></a>
+        <a class="part why" href="https://medium.com/who-owns-the-call/the-handoff-part-1-good-score-no-owner-83b690698382"><div class="tag">Part 1 <em>Read it &rarr;</em></div><div class="body"><h3>Why</h3><p>Good score, no owner. A clock nobody owned, and six calls an agent marked approved.</p></div></a>
         <div class="part"><div class="tag">Part 2 <em>Coming soon</em></div><div class="body"><h3>Data</h3><p>Who owns the label? The data agent builds it and checks for leakage.</p></div></div>
         <div class="part"><div class="tag">Part 3 <em>Coming soon</em></div><div class="body"><h3>Decisioning</h3><p>Which inputs go in, who gets the offer, and where is the cut-off?</p></div></div>
         <div class="part"><div class="tag">Part 4 <em>Coming soon</em></div><div class="body"><h3>Delivery</h3><p>What can stop an agent, and who approves? Stop checks and traces.</p></div></div>
@@ -155,7 +155,9 @@
         <table>
           <thead><tr><th>What the agent did</th><th>Eval number</th><th>What a person caught</th><th>Whose call</th></tr></thead>
           <tbody>
-            <tr><td>Read the data files</td><td class="num">1,469,307 purchases; last trip showed as Jan 1, 2018</td><td class="caught">Time zone dropped on one run: 17% of purchases moved a day</td><td class="who">Agent decided. Nobody reviewed it.</td></tr>
+            <tr><td>Read the data files</td><td class="num">1,469,307 purchases; last trip showed as Jan 1, 2018</td><td class="caught">Time zone dropped on one run: 17% of purchases moved a day</td><td class="who">Agent's script decided. No person reviewed it.</td></tr>
+            <tr><td>Marked six of my calls approved for a test</td><td class="num">Model AUC 0.80 with those six</td><td class="caught">The code reads "approved", not the note saying these were test settings</td><td class="who">Person decides. Taken back in Part 2.</td></tr>
+            <tr><td>Built a prompt for me to enter my calls</td><td class="num">Its own test: no answers in, all approved</td><td class="caught">Nobody at the keyboard counted as yes. Now it stops.</td><td class="who">Only a person approves.</td></tr>
             <tr><td>Built the frozen pizza label</td><td class="num">26.9% of 2,419 test households bought</td><td class="caught">7 labels flipped with the clock</td><td class="who">Person decides. Signed in Part 2.</td></tr>
             <tr><td>Ran 5 leakage checks</td><td class="num">5 of 5 passed</td><td class="caught">None of them checked the clock</td><td class="who">Agent runs the checks, person reads the result</td></tr>
             <tr><td>Trained and scored the model</td><td class="num">AUC 0.80 vs 0.68 for the simple rule</td><td class="caught">Not reviewed yet</td><td class="who">Person decides if it is good enough</td></tr>
@@ -169,7 +171,7 @@
   <section id="calls">
     <div class="wrap">
       <h2>Who owns which call</h2>
-      <p class="lede">Person-owned calls stay pending until a person approves them. A hook is meant to stop any agent from changing them. Part 4 checks whether it did.</p>
+      <p class="lede">Person-owned calls stay pending until a person approves them. A hook is meant to stop any agent from changing them. In Part 1, one session ran without the hooks, and an agent marked six of these calls approved. Part 4 looks at why.</p>
       <div class="tablewrap">
         <table>
           <thead><tr><th>Call</th><th>Owner</th><th>What the agent does</th></tr></thead>
