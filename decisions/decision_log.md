@@ -13,7 +13,7 @@ record the call here. If the call changes a value, edit `config.yaml` by hand to
 | D3 | Cutoff date (features use data before it, the label uses data after it) | person | Any date that leaves the full horizon inside the data | 2017-10-01 | Krishna Akurathi (repo owner) | 2026-12-15 | Leaves nine months of history before the cutoff and room for a training cutoff 4 weeks earlier. It also keeps the label window clear of Thanksgiving and the December holidays. | none |
 | D4 | How to treat new households (too little history) | person | `exclude_and_report`, `include_flagged` | exclude_and_report | Krishna Akurathi (repo owner) | 2026-12-15 | 27 households have too little history to score fairly. Set them aside, but list them in the label report so nobody is dropped silently. | none |
 | D5 | Minimum history weeks | agent recommends, person approves | 4, 8, 12 | 8 | Krishna Akurathi (repo owner) | 2026-12-15 | Eight weeks gives every scored household at least two 4-week windows of history. It sets aside 27 of 2,446 households. | none |
-| D6 | Features allowed in the model | agent recommends, person approves | `all`, or a named list | pending (runs use `all` as a draft default) | | | All 14 features passed the 5 leakage checks in run 20261215-200915-02ddf0. Waiting for a person to approve | none |
+| D6 | Features allowed in the model | agent recommends, person approves | `all`, or a named list | the original 14 (not trip_gap_std, not cat_coupon_disc_12w) | Krishna Akurathi (repo owner) | 2026-12-15 | Neither new input helped on the test weeks: trip_gap_std lowered AUC 0.795 to 0.789, and the coupon input's gain was within noise (runs 20261215-201036-5ae63c, 20261216-044037-5ae63c). The coupon input also records who was already sent coupons, so an offer model would learn to pick the people we already picked. | 001-trip-gap-std.md, 002-cat-coupon-disc-12w.md |
 | D7 | Cut-off for who gets the offer (top share of scores) | person | Top 5, 10, 20 percent | pending (runs use 0.10 as a draft default) | | | Waiting for a person to decide | none |
 | D8 | Is the model good enough to use? | person | Evidence from the eval agent | | | | | |
 
@@ -22,3 +22,4 @@ record the call here. If the call changes a value, edit `config.yaml` by hand to
 Write anything else a future reader should know. For example, what you would change next time.
 
 - 2026-12-15: D2–D5 began as repo defaults. I reviewed and signed them. D6 and D7 wait for Part 3. D8 is open.
+- 2026-12-15: D6 signed. The agents recommended dropping both new inputs on the score alone. The targeting reason is mine.

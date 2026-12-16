@@ -17,7 +17,7 @@ decisions:
   cutoff_date:          {value: "2017-10-01", owner: person, status: approved}
   new_household_policy: {value: exclude_and_report, owner: person, status: approved}
   offer_top_share:      {value: 0.10, owner: person, status: pending}
-  features_allowed:     {value: all, owner: agent_recommends, status: pending}
+  features_allowed:     {value: [history_weeks, days_since_last_trip, days_since_last_cat, trips_total, trips_last_4w, trips_last_8w, trips_last_12w, spend_total, spend_last_12w, avg_basket_spend, cat_trips_last_4w, cat_trips_last_12w, cat_spend_share, discount_share], owner: agent_recommends, status: approved}
   min_history_weeks:    {value: 8, owner: agent_recommends, status: approved}
   leak_corr_threshold:  {value: 0.90, owner: agent, status: approved}
   random_seed:          {value: 42, owner: agent, status: approved}
