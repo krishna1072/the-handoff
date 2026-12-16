@@ -4,6 +4,7 @@ data/*
 
 # run outputs (the scorecard files are kept on purpose)
 reports/runs/
+reports/sweep/
 reports/latest_run.txt
 reports/run_log.jsonl
 
