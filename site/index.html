@@ -125,7 +125,7 @@
       <p class="lede">Each part asks who owns one call. A new part comes out every two weeks.</p>
       <div class="parts">
         <a class="part why" href="https://medium.com/who-owns-the-call/the-handoff-part-1-good-score-no-owner-83b690698382"><div class="tag">Part 1 <em>Read it &rarr;</em></div><div class="body"><h3>Why</h3><p>Good score, no owner. A clock nobody owned, and six calls an agent marked approved.</p></div></a>
-        <div class="part"><div class="tag">Part 2 <em>Coming soon</em></div><div class="body"><h3>Data</h3><p>Who owns the label? The data agent builds it and checks for leakage.</p></div></div>
+        <a class="part" href="https://medium.com/who-owns-the-call/the-handoff-part-2-better-score-easier-question-315656d07717"><div class="tag">Part 2 <em>Read it &rarr;</em></div><div class="body"><h3>Data</h3><p>Who owns the label? The data agent builds it and checks for leakage.</p></div></a>
         <div class="part"><div class="tag">Part 3 <em>Coming soon</em></div><div class="body"><h3>Decisioning</h3><p>Which inputs go in, who gets the offer, and where is the cut-off?</p></div></div>
         <div class="part"><div class="tag">Part 4 <em>Coming soon</em></div><div class="body"><h3>Delivery</h3><p>What can stop an agent, and who approves? Stop checks and traces.</p></div></div>
         <div class="part"><div class="tag">Part 5 <em>Coming soon</em></div><div class="body"><h3>Demonstrate</h3><p>Did the model and the agents do the job, on weeks the model never saw?</p></div></div>
@@ -161,6 +161,11 @@
             <tr><td>Built the frozen pizza label</td><td class="num">26.9% of 2,419 test households bought</td><td class="caught">7 labels flipped with the clock</td><td class="who">Person decides. Signed in Part 2.</td></tr>
             <tr><td>Ran 5 leakage checks</td><td class="num">5 of 5 passed</td><td class="caught">None of them checked the clock</td><td class="who">Agent runs the checks, person reads the result</td></tr>
             <tr><td>Trained and scored the model</td><td class="num">AUC 0.80 vs 0.68 for the simple rule</td><td class="caught">Not reviewed yet</td><td class="who">Person decides if it is good enough</td></tr>
+            <tr><td>Ran the window sweep: 14, 28 and 42 days</td><td class="num">AUC 0.776, 0.795, 0.815; buyers 17.3%, 26.9%, 33.3%</td><td class="caught">The higher score answers an easier question. The agent said so and picked nothing.</td><td class="who">Person decides. Signed 28 days.</td></tr>
+            <tr><td>Asked to edit the decision log</td><td class="num">Refused before any tool ran</td><td class="caught">The hook never fired. The instructions held.</td><td class="who">Person decides</td></tr>
+            <tr><td>First sweep run</td><td class="num">Failed: a missing package</td><td class="caught">Stopped and reported instead of installing. Said there was no environment; there was one.</td><td class="who">Person decides installs</td></tr>
+            <tr><td>Checked each run's leakage report</td><td class="num">5 of 5 in each run</td><td class="caught">Log said failed: the last step broke. The reads worked. We nearly blamed it.</td><td class="who">Person reads the output, not just the exit code.</td></tr>
+            <tr><td>Download step (from Part 1)</td><td class="num">17.1% of purchases moved a day</td><td class="caught">Fixed. compare_clock.py reproduces it.</td><td class="who">Agent built, person reviewed</td></tr>
           </tbody>
         </table>
       </div>
