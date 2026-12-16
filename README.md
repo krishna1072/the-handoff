@@ -174,7 +174,7 @@ Every Claude Code detail in this repo was checked against the official docs. See
 | `ModuleNotFoundError: handoff` | Run `python -m pip install -e .` with the virtual environment active |
 | Scripts are disabled when activating the venv | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | The download fails | Run the R fallback the script prints. Check your network or proxy |
-| Hook error about a missing file | Start `claude` from the repo folder |
+| Hook error about a missing file, or every tool call blocked by a hook error | Start `claude` from the repo folder. If the session moved to another folder with `cd`, exit and run `claude --continue` from the repo folder. The hooks now find their scripts through `${CLAUDE_PROJECT_DIR}`, so this should not happen again |
 | The guard blocks something you want | Do it yourself in PowerShell. That is the point of the stop |
 | Claude Code asks about an API key | Say no. Use the browser login with your Pro plan |
 | "Usage limit reached" | Pro has limits. Use `/model sonnet`, run one agent at a time, and wait for the reset |

@@ -176,6 +176,12 @@ def test_settings_json_is_valid_and_wired():
     assert "guard.py" in json.dumps(s["hooks"]["PreToolUse"])
     assert {"PostToolUse", "PostToolUseFailure", "SubagentStop"} <= set(s["hooks"])
     assert any("decision_log" in r for r in s["permissions"]["deny"])
+    # Hook scripts are found from the project folder, not the session's current folder,
+    # so a cd elsewhere cannot break them.
+    for event in s["hooks"].values():
+        for entry in event:
+            for h in entry["hooks"]:
+                assert '"${CLAUDE_PROJECT_DIR}/.claude/hooks/' in h["command"]
 
 
 def test_agent_files_have_required_frontmatter():

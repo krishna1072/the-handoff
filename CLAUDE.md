@@ -20,6 +20,7 @@ category in the next 4 weeks, yes or no. The point of this repo is to show who o
 - Never write a person's judgement into the scorecard for them. `what_a_person_caught` stays "not reviewed yet" until a person tells you what they caught, in their words.
 - Do not let subagents start subagents. They have no Agent tool on purpose.
 - If a hook blocks something, do not look for a way around it. Report the block to the person. It goes in the trace.
+- Stay in the repo folder. Do not `cd` anywhere else. To read a file outside the repo, use the Read tool with its full path.
 
 ## The three authority levels
 

@@ -4,7 +4,7 @@
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
         "hooks": [
-          { "type": "command", "command": "python .claude/hooks/guard.py" }
+          { "type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py\"" }
         ]
       }
     ],
@@ -12,7 +12,7 @@
       {
         "matcher": "*",
         "hooks": [
-          { "type": "command", "command": "python .claude/hooks/log_tool.py" }
+          { "type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/log_tool.py\"" }
         ]
       }
     ],
@@ -20,14 +20,14 @@
       {
         "matcher": "*",
         "hooks": [
-          { "type": "command", "command": "python .claude/hooks/log_tool.py" }
+          { "type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/log_tool.py\"" }
         ]
       }
     ],
     "SubagentStop": [
       {
         "hooks": [
-          { "type": "command", "command": "python .claude/hooks/log_tool.py" }
+          { "type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/log_tool.py\"" }
         ]
       }
     ]
