@@ -185,3 +185,28 @@ def test_run_appends_scorecard_rows(tmp_path, raw_dir):
               "--scorecard-part", "2"])
     lines = (tmp_path / "scorecard.csv").read_text().strip().splitlines()
     assert len(lines) == 1 + 5
+
+
+def test_trip_gap_std_ignores_data_on_or_after_cutoff(tx):
+    full, prov = features.build_features(tx, CUT, synth.TARGET)
+    cut_tx = tx[tx["date"] < CUT]
+    part, _ = features.build_features(cut_tx, CUT, synth.TARGET)
+    assert "trip_gap_std" in features.FEATURE_SPEC
+    assert features.FEATURE_SPEC["trip_gap_std"][0] is None
+    assert pd.Timestamp(prov["trip_gap_std"]) < CUT
+    pd.testing.assert_series_equal(full["trip_gap_std"], part["trip_gap_std"])
+
+
+def test_cat_coupon_disc_12w_ignores_data_on_or_after_cutoff(tx):
+    full, prov = features.build_features(tx, CUT, synth.TARGET)
+    part, _ = features.build_features(tx[tx["date"] < CUT], CUT, synth.TARGET)
+    assert features.FEATURE_SPEC["cat_coupon_disc_12w"][0] == 84
+    assert pd.Timestamp(prov["cat_coupon_disc_12w"]) < CUT
+    pd.testing.assert_series_equal(full["cat_coupon_disc_12w"], part["cat_coupon_disc_12w"])
+    # planted coupon rows on and after the cutoff must not change the value
+    planted = tx[(tx["product_category"] == synth.TARGET) & (tx["date"] < CUT)].copy().head(50)
+    planted["date"] = CUT
+    planted["coupon_disc"] = 99.0
+    planted["quantity"] = 1
+    both, _ = features.build_features(pd.concat([tx, planted]), CUT, synth.TARGET, households=full.index)
+    pd.testing.assert_series_equal(full["cat_coupon_disc_12w"], both["cat_coupon_disc_12w"])
