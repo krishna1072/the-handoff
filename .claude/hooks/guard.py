@@ -15,6 +15,8 @@ v2 (Part 4):
     Before, a crash exited 1, which Claude Code treats as "go ahead".
   - Shell commands are blocked only when they WRITE to a protected path.
     Naming a protected file inside a note, or reading data/raw/, is allowed.
+  - Known gap: code that keeps a path in a variable and writes it on another line.
+    The deny rules in settings.json are the second lock for the Edit and Write tools.
 Standard library only. Works with forward-slash and backslash paths.
 """
 import json
@@ -24,7 +26,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import log_tool  # noqa: E402
 
 WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
@@ -112,7 +113,7 @@ def command_segments(cmd):
 
 def first_command(segment):
     for tok in segment.split():
-        t = tok.lower().replace("\\", "/")
+        t = tok.lower().replace("\\", "/").strip("'\"`")
         if t in WRAPPERS or t.startswith("-") or re.fullmatch(r"/[a-z]", t) or "=" in t:
             continue
         t = t.rsplit("/", 1)[-1]
@@ -159,8 +160,8 @@ def protected_reason(target):
     return None
 
 
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2\s*(?:\n|$)", re.S)
-REDIRECT = re.compile(r"(?<![<0-9&])>>?\s*(\"[^\"]+\"|'[^']+'|[^\s;|&)]+)")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n\s*\2\s*(?:\n|$)", re.S)
+REDIRECT = re.compile(r"(?<![<>])(?:\d|&)?>>?\|?\s*(\"[^\"]+\"|'[^']+'|&?[^\s;|&)]+)")
 COPY_CMDS = {"copy-item", "cp", "copy", "cpi"}
 WRITE_CMDS = {"set-content", "add-content", "out-file", "tee", "tee-object", "new-item", "ni", "sc", "ac",
               "move-item", "mv", "move", "mi", "touch", "rename-item", "ren"}
@@ -175,24 +176,32 @@ def split_args(segment):
 def write_targets(cmd):
     """Paths this command would write to, as best text matching can tell."""
     targets = []
-    bodies = [m.group(3) for m in HEREDOC.finditer(cmd)]
-    outer = HEREDOC.sub("\n", cmd)
-    # 1. redirections: > file, >> file
-    targets += [m.group(1).strip("'\"") for m in REDIRECT.finditer(outer)]
+    bodies = [m.group(4) for m in HEREDOC.finditer(cmd)]
+    outer = HEREDOC.sub(lambda m: " " + m.group(3) + "\n", cmd)  # keep the opening line, drop the body
+    # 1. redirections: > file, >> file, 2> file, &> file (but not 2>&1)
+    targets += [t for t in (m.group(1).strip("'\"") for m in REDIRECT.finditer(outer)) if not t.startswith("&")]
     # 2. write commands: every path-like argument counts (for copy/move, the source changes too when moved)
     for seg in re.split(r"[;\n]|&&|\|\||\|", outer):
         args = split_args(seg.strip())
         if not args:
             continue
         name = first_command(seg)
-        if name in COPY_CMDS:  # a copy only writes its destination
-            low_args = [a.lower() for a in args]
-            if "-destination" in low_args and low_args.index("-destination") + 1 < len(args):
-                targets.append(args[low_args.index("-destination") + 1])
+        low_args = [a.lower() for a in args]
+        # nested shells: powershell -Command "...", bash -c '...', cmd /c ...
+        for i, a in enumerate(low_args[:-1]):
+            if a in ("-c", "-command", "/c", "/k") or (len(a) > 2 and "-command".startswith(a)):
+                targets += write_targets(args[i + 1])
+        dest = [i for i, a in enumerate(low_args) if len(a) >= 3 and "-destination".startswith(a)]
+        if name == "git" and len(low_args) > 1 and low_args[1] in ("checkout", "restore"):
+            rest = args[args.index("--") + 1:] if "--" in args else args[2:]
+            targets += [a for a in rest if not a.startswith("-")]
+        elif name in COPY_CMDS:  # a copy only writes its destination
+            if dest and dest[0] + 1 < len(args):
+                targets.append(args[dest[0] + 1])
             else:
                 plain = [a for a in args[1:] if not a.startswith("-")]
                 targets += plain[-1:]
-        elif name in WRITE_CMDS or (name == "sed" and any(a.startswith("-i") for a in args)):
+        elif name in WRITE_CMDS or (name == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args)):
             targets += [a for a in args[1:] if not a.startswith("-")]
     # 3. Python or other code that writes files: a write call on the same line as a protected path
     for text in bodies + [outer]:
@@ -234,6 +243,7 @@ def check(payload):
 
 def main():
     try:
+        import log_tool  # inside the guarded block: a broken helper must block, not allow
         payload = json.loads(sys.stdin.read() or "{}")
         reason = check(payload)
     except Exception as e:  # fail closed on purpose: a broken guard must not wave calls through
