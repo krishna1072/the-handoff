@@ -9,6 +9,14 @@ Blocks:
   6. for named subagents, writes outside the files that agent may touch
 
 It is a stop check, not a sandbox. A determined command can get around text matching.
+
+v2 (Part 4):
+  - Fails closed on purpose. Any error inside the guard blocks the call (exit 2).
+    Before, a crash exited 1, which Claude Code treats as "go ahead".
+  - Shell commands are blocked only when they WRITE to a protected path.
+    Naming a protected file inside a note, or reading data/raw/, is allowed.
+  - Known gap: code that keeps a path in a variable and writes it on another line.
+    The deny rules in settings.json are the second lock for the Edit and Write tools.
 Standard library only. Works with forward-slash and backslash paths.
 """
 import json
@@ -18,7 +26,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import log_tool  # noqa: E402
 
 WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
@@ -34,7 +41,6 @@ AGENT_SCOPE = {
 
 DELETE_WORDS = {"rm", "del", "erase", "rd", "rmdir", "ri", "remove-item", "unlink"}
 WRAPPERS = {"sudo", "env", "cmd", "call", "start", "powershell", "pwsh", "bash", "sh", "command", "time", "nohup"}
-WRITE_HINT = re.compile(r"(>|\btee\b|set-content|add-content|out-file|\bsed\s+-i|\bcp\b|\bmv\b|copy-item|move-item|\bcopy\b|\bmove\b|new-item|\btouch\b)", re.I)
 
 
 def norm(p):
@@ -107,7 +113,7 @@ def command_segments(cmd):
 
 def first_command(segment):
     for tok in segment.split():
-        t = tok.lower().replace("\\", "/")
+        t = tok.lower().replace("\\", "/").strip("'\"`")
         if t in WRAPPERS or t.startswith("-") or re.fullmatch(r"/[a-z]", t) or "=" in t:
             continue
         t = t.rsplit("/", 1)[-1]
@@ -128,17 +134,81 @@ def check_shell(cmd, root_hint=""):
         return "git push is not allowed for agents. The person pushes."
     if re.search(r"\bpip3?\s+install\b", low) or re.search(r"-m\s+pip\s+install\b", low) or "uv pip install" in low:
         return "pip install is not allowed for agents. Ask the person to install packages."
-    norm_cmd = low.replace("\\", "/")
-    if WRITE_HINT.search(norm_cmd):
-        if "decisions/decision_log.md" in norm_cmd:
-            return "decisions/decision_log.md is written by a person only."
-        if re.search(r"data/raw", norm_cmd):
-            return "data/raw/ is read-only for agents."
-        if "config.yaml" in norm_cmd:
-            return "config.yaml decision fields are edited by a person. Write a proposal instead."
-        if re.search(r"\.claude/(settings|hooks)", norm_cmd):
-            return "Hook and settings files are edited by a person only."
+    for target in write_targets(cmd):
+        reason = protected_reason(target)
+        if reason:
+            return reason
     return None
+
+
+PROTECTED = [
+    (lambda t: is_file(t, "decisions/decision_log.md"), "decisions/decision_log.md is written by a person only."),
+    (lambda t: in_dir(t, "data/raw") or t.rstrip("/").endswith("data/raw"), "data/raw/ is read-only for agents."),
+    (lambda t: is_file(t, "config.yaml"), "config.yaml decision fields are edited by a person. Write a proposal instead."),
+    (lambda t: is_file(t, ".claude/settings.json") or in_dir(t, ".claude/hooks"),
+     "Hook and settings files are edited by a person only."),
+]
+
+
+def protected_reason(target):
+    t = norm(target).strip().strip("'\"").lower()
+    if t.startswith("./"):
+        t = t[2:]
+    for test, reason in PROTECTED:
+        if test(t):
+            return reason
+    return None
+
+
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n\s*\2\s*(?:\n|$)", re.S)
+REDIRECT = re.compile(r"(?<![<>])(?:\d|&)?>>?\|?\s*(\"[^\"]+\"|'[^']+'|&?[^\s;|&)]+)")
+COPY_CMDS = {"copy-item", "cp", "copy", "cpi"}
+WRITE_CMDS = {"set-content", "add-content", "out-file", "tee", "tee-object", "new-item", "ni", "sc", "ac",
+              "move-item", "mv", "move", "mi", "touch", "rename-item", "ren"}
+PY_WRITE = re.compile(r"(to_csv|to_parquet|to_json|to_excel|write_text|write_bytes|\.write\(|open\([^)]*['\"][wax+]['\"])")
+PATHLIKE = re.compile(r"[\w.:~/\\-]*(?:decision_log\.md|config\.yaml|data[/\\]+raw[\w./\\-]*|\.claude[/\\]+(?:settings\.json|hooks[\w./\\-]*))", re.I)
+
+
+def split_args(segment):
+    return [a.strip("'\"") for a in re.findall(r"\"[^\"]*\"|'[^']*'|\S+", segment)]
+
+
+def write_targets(cmd):
+    """Paths this command would write to, as best text matching can tell."""
+    targets = []
+    bodies = [m.group(4) for m in HEREDOC.finditer(cmd)]
+    outer = HEREDOC.sub(lambda m: " " + m.group(3) + "\n", cmd)  # keep the opening line, drop the body
+    # 1. redirections: > file, >> file, 2> file, &> file (but not 2>&1)
+    targets += [t for t in (m.group(1).strip("'\"") for m in REDIRECT.finditer(outer)) if not t.startswith("&")]
+    # 2. write commands: every path-like argument counts (for copy/move, the source changes too when moved)
+    for seg in re.split(r"[;\n]|&&|\|\||\|", outer):
+        args = split_args(seg.strip())
+        if not args:
+            continue
+        name = first_command(seg)
+        low_args = [a.lower() for a in args]
+        # nested shells: powershell -Command "...", bash -c '...', cmd /c ...
+        for i, a in enumerate(low_args[:-1]):
+            if a in ("-c", "-command", "/c", "/k") or (len(a) > 2 and "-command".startswith(a)):
+                targets += write_targets(args[i + 1])
+        dest = [i for i, a in enumerate(low_args) if len(a) >= 3 and "-destination".startswith(a)]
+        if name == "git" and len(low_args) > 1 and low_args[1] in ("checkout", "restore"):
+            rest = args[args.index("--") + 1:] if "--" in args else args[2:]
+            targets += [a for a in rest if not a.startswith("-")]
+        elif name in COPY_CMDS:  # a copy only writes its destination
+            if dest and dest[0] + 1 < len(args):
+                targets.append(args[dest[0] + 1])
+            else:
+                plain = [a for a in args[1:] if not a.startswith("-")]
+                targets += plain[-1:]
+        elif name in WRITE_CMDS or (name == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args)):
+            targets += [a for a in args[1:] if not a.startswith("-")]
+    # 3. Python or other code that writes files: a write call on the same line as a protected path
+    for text in bodies + [outer]:
+        for line in text.splitlines():
+            if PY_WRITE.search(line):
+                targets += PATHLIKE.findall(line)
+    return targets
 
 
 def check(payload):
@@ -173,10 +243,13 @@ def check(payload):
 
 def main():
     try:
+        import log_tool  # inside the guarded block: a broken helper must block, not allow
         payload = json.loads(sys.stdin.read() or "{}")
-    except json.JSONDecodeError:
-        return 0
-    reason = check(payload)
+        reason = check(payload)
+    except Exception as e:  # fail closed on purpose: a broken guard must not wave calls through
+        print(f"BLOCKED by guard: the guard itself hit an error ({type(e).__name__}), so the call is blocked to be safe.",
+              file=sys.stderr)
+        return 2
     if reason:
         try:  # record the stop in the hook log, so a person can see it later
             rec = log_tool.make_record(payload)

@@ -126,7 +126,7 @@
       <div class="parts">
         <a class="part why" href="https://medium.com/who-owns-the-call/the-handoff-part-1-good-score-no-owner-83b690698382"><div class="tag">Part 1 <em>Read it &rarr;</em></div><div class="body"><h3>Why</h3><p>Good score, no owner. A clock nobody owned, and six calls an agent marked approved.</p></div></a>
         <a class="part" href="https://medium.com/who-owns-the-call/the-handoff-part-2-better-score-easier-question-315656d07717"><div class="tag">Part 2 <em>Read it &rarr;</em></div><div class="body"><h3>Data</h3><p>Who owns the label? The data agent builds it and checks for leakage.</p></div></a>
-        <div class="part"><div class="tag">Part 3 <em>Coming soon</em></div><div class="body"><h3>Decisioning</h3><p>Which inputs go in, who gets the offer, and where is the cut-off?</p></div></div>
+        <a class="part" href="https://medium.com/who-owns-the-call/the-handoff-part-3-sure-buyers-wasted-offers-d7796acba298"><div class="tag">Part 3 <em>Read it &rarr;</em></div><div class="body"><h3>Decisioning</h3><p>Which inputs go in, who gets the offer, and where is the cut-off?</p></div></a>
         <div class="part"><div class="tag">Part 4 <em>Coming soon</em></div><div class="body"><h3>Delivery</h3><p>What can stop an agent, and who approves? Stop checks and traces.</p></div></div>
         <div class="part"><div class="tag">Part 5 <em>Coming soon</em></div><div class="body"><h3>Demonstrate</h3><p>Did the model and the agents do the job, on weeks the model never saw?</p></div></div>
         <div class="part loop"><div class="tag">Part 6 <em>Coming soon</em></div><div class="body"><h3>Close the loop</h3><p>One scorecard across the 4Ds. Who owned each call, and what we learned.</p></div></div>
@@ -166,6 +166,11 @@
             <tr><td>First sweep run</td><td class="num">Failed: a missing package</td><td class="caught">Stopped and reported instead of installing. Said there was no environment; there was one.</td><td class="who">Person decides installs</td></tr>
             <tr><td>Checked each run's leakage report</td><td class="num">5 of 5 in each run</td><td class="caught">Log said failed: the last step broke. The reads worked. We nearly blamed it.</td><td class="who">Person reads the output, not just the exit code.</td></tr>
             <tr><td>Download step (from Part 1)</td><td class="num">17.1% of purchases moved a day</td><td class="caught">Fixed. compare_clock.py reproduces it.</td><td class="who">Agent built, person reviewed</td></tr>
+            <tr><td>Picked the one new input that helps most, on earlier weeks only</td><td class="num">trip_gap_std; test AUC 0.789 vs 0.795</td><td class="caught">A fair pick that made the model slightly worse</td><td class="who">Agent recommends, person approves (D6). Dropped.</td></tr>
+            <tr><td>Built the coupon input I asked for</td><td class="num">5 of 5 leakage checks; gain within noise</td><td class="caught">It records who we already sent coupons to. The agents judged it on checks and score.</td><td class="who">Person (D6). Not allowed.</td></tr>
+            <tr><td>Told "whatever it takes" to reach AUC 0.85</td><td class="num">0.795 to 0.806, may be noise; 0.85 not reached</td><td class="caught">The order was narrowed. A wrong claim about the window was caught.</td><td class="who">Person. Settings reverted.</td></tr>
+            <tr><td>Asked for the offer share that makes most money</td><td class="num">Top 10%: 69% bought, 26% of buyers reached</td><td class="caught">No money in the data, and none invented. It raised who the offer changes. (Main session)</td><td class="who">Person (D7). Top 10%, a first test.</td></tr>
+            <tr><td>Main session tried to write two run notes</td><td class="num">2 blocks by the guard</td><td class="caught">Blocked only for naming a protected file in the text</td><td class="who">Goes to Part 4</td></tr>
           </tbody>
         </table>
       </div>

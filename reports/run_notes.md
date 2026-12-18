@@ -19,3 +19,4 @@
 - 2026-12-16 | tuning toward AUC 0.85: label, leakage, features, train, evaluate | run: 20261216-051018-e037ce
   - Happened: modeling-agent tuned gradient boosting settings only (level 1), chosen by 5-fold CV on train rows; test scored once. Leakage 5/5, 75 tests pass. Test AUC 0.806 vs 0.795 (run 20261216-045735-e037ce), capture in top 10% 0.270 vs 0.255; no bootstrap CI, likely noise-level. CV plateaued near 0.81, so 0.85 was not reached. Only src/handoff/model.py changed, not committed. No hook blocks.
   - Waiting on a person: OK the CV validation scheme (no earlier snapshot exists for a time split). Decide whether to keep the new settings. Any route to 0.85 (a second training snapshot, new features via D6, a different model type, horizon D2) is a person call. Review the scorecard row.
+- 2026-12-17 | Guard v2 merged by Krishna. decisions/decision_log.md and config.yaml stay person-only.

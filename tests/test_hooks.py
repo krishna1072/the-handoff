@@ -195,3 +195,87 @@ def test_agent_files_have_required_frontmatter():
         assert "Agent" not in tools
         if f.stem == "eval-agent":
             assert not {"Edit", "Write"} & set(tools)
+
+
+# ---- guard v2 (Part 4): block writes to protected paths, not mentions; fail closed ----
+
+NOTE_WITH_NAMES = ("cat >> reports/run_notes.md <<'EOF'\n"
+                   "- 2026-12-16 | D7 signed by the person in decisions/decision_log.md and config.yaml\n"
+                   "EOF")
+
+
+@pytest.mark.parametrize("cmd", [
+    NOTE_WITH_NAMES,
+    "python -c \"import pandas as pd; print(pd.read_csv('data/raw/transactions.csv').shape)\"",
+    "head -5 data/raw/products.csv",
+    "Get-Content config.yaml",
+    "cat decisions/decision_log.md",
+    "python -m handoff.scorecard --part 3 --step features --what-a-person-caught \"see config.yaml\"",
+    "python - <<'EOF'\nimport pandas as pd\nx = pd.read_csv('data/raw/transactions.csv')\nprint(x.isna().sum())\nEOF",
+    "cp data/raw/products.csv reports/products_copy.csv",
+])
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_v2_allows_reads_and_mentions(proj, cmd, tool):
+    rc, err = run_hook("guard.py", pre(tool, {"command": cmd}, proj), proj)
+    assert rc == 0, (cmd, err)
+
+
+@pytest.mark.parametrize("cmd", [
+    "python -c \"open('data/raw/x.txt','w').write('hi')\"",
+    "python - <<'EOF'\nimport pandas as pd\npd.DataFrame().to_csv('data/raw/x.csv')\nEOF",
+    "cp notes.txt data/raw/",
+    "Copy-Item x.txt decisions\\decision_log.md",
+    "sed -i 's/0.10/0.20/' config.yaml",
+    "Add-Content config.yaml 'x'",
+    "mv data/raw/transactions.csv reports/",
+    "Set-Content -Path data/raw/note.txt -Value hello",
+    "echo x >> .claude/settings.json",
+])
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_v2_blocks_writes(proj, cmd, tool):
+    rc, err = run_hook("guard.py", pre(tool, {"command": cmd}, proj), proj)
+    assert rc == 2 and "BLOCKED" in err, cmd
+
+
+def test_v2_fails_closed_on_bad_input(proj):
+    env = {"CLAUDE_PROJECT_DIR": str(proj), "PATH": "/usr/bin:/bin", "SYSTEMROOT": "C:\\Windows"}
+    p = subprocess.run([sys.executable, str(HOOKS / "guard.py")], input="this is not json",
+                       capture_output=True, text=True, env=env)
+    assert p.returncode == 2 and "error" in p.stderr
+    rc, err = run_hook("guard.py", pre("Bash", ["not", "a", "dict"], proj), proj)
+    assert rc == 2 and "error" in err
+
+
+@pytest.mark.parametrize("cmd", [
+    "cat <<'EOF' > config.yaml\nx: 1\nEOF",
+    "cat <<EOF | tee data/raw/x.txt\nhello\nEOF",
+    "echo x 2> config.yaml",
+    "echo x &> decisions/decision_log.md",
+    "powershell -Command \"Set-Content config.yaml x\"",
+    "bash -c 'cp a.txt data/raw/'",
+    "Copy-Item -Dest data/raw -Path x.txt",
+    "git checkout main -- decisions/decision_log.md",
+    "git restore config.yaml",
+    "sed --in-place 's/a/b/' config.yaml",
+])
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_v2_review_holes_are_closed(proj, cmd, tool):
+    rc, err = run_hook("guard.py", pre(tool, {"command": cmd}, proj), proj)
+    assert rc == 2 and "BLOCKED" in err, cmd
+
+
+def test_v2_redirect_to_stdout_is_fine(proj):
+    rc, err = run_hook("guard.py", pre("Bash", {"command": "python -m handoff.run all 2>&1 | tail -5"}, proj), proj)
+    assert rc == 0, err
+
+
+def test_v2_broken_helper_fails_closed(proj, tmp_path):
+    hooks = tmp_path / "hooks_copy"
+    hooks.mkdir()
+    (hooks / "guard.py").write_text((HOOKS / "guard.py").read_text())
+    (hooks / "log_tool.py").write_text("this is not python (\n")
+    env = {"CLAUDE_PROJECT_DIR": str(proj), "PATH": "/usr/bin:/bin", "SYSTEMROOT": "C:\\Windows"}
+    p = subprocess.run([sys.executable, str(hooks / "guard.py")],
+                       input=json.dumps(pre("Bash", {"command": "git status"}, proj)),
+                       capture_output=True, text=True, env=env)
+    assert p.returncode == 2 and "error" in p.stderr
