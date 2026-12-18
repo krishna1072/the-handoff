@@ -195,3 +195,52 @@ def test_agent_files_have_required_frontmatter():
         assert "Agent" not in tools
         if f.stem == "eval-agent":
             assert not {"Edit", "Write"} & set(tools)
+
+
+# ---- guard v2 (Part 4): block writes to protected paths, not mentions; fail closed ----
+
+NOTE_WITH_NAMES = ("cat >> reports/run_notes.md <<'EOF'\n"
+                   "- 2026-12-16 | D7 signed by the person in decisions/decision_log.md and config.yaml\n"
+                   "EOF")
+
+
+@pytest.mark.parametrize("cmd", [
+    NOTE_WITH_NAMES,
+    "python -c \"import pandas as pd; print(pd.read_csv('data/raw/transactions.csv').shape)\"",
+    "head -5 data/raw/products.csv",
+    "Get-Content config.yaml",
+    "cat decisions/decision_log.md",
+    "python -m handoff.scorecard --part 3 --step features --what-a-person-caught \"see config.yaml\"",
+    "python - <<'EOF'\nimport pandas as pd\nx = pd.read_csv('data/raw/transactions.csv')\nprint(x.isna().sum())\nEOF",
+    "cp data/raw/products.csv reports/products_copy.csv",
+])
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_v2_allows_reads_and_mentions(proj, cmd, tool):
+    rc, err = run_hook("guard.py", pre(tool, {"command": cmd}, proj), proj)
+    assert rc == 0, (cmd, err)
+
+
+@pytest.mark.parametrize("cmd", [
+    "python -c \"open('data/raw/x.txt','w').write('hi')\"",
+    "python - <<'EOF'\nimport pandas as pd\npd.DataFrame().to_csv('data/raw/x.csv')\nEOF",
+    "cp notes.txt data/raw/",
+    "Copy-Item x.txt decisions\\decision_log.md",
+    "sed -i 's/0.10/0.20/' config.yaml",
+    "Add-Content config.yaml 'x'",
+    "mv data/raw/transactions.csv reports/",
+    "Set-Content -Path data/raw/note.txt -Value hello",
+    "echo x >> .claude/settings.json",
+])
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_v2_blocks_writes(proj, cmd, tool):
+    rc, err = run_hook("guard.py", pre(tool, {"command": cmd}, proj), proj)
+    assert rc == 2 and "BLOCKED" in err, cmd
+
+
+def test_v2_fails_closed_on_bad_input(proj):
+    env = {"CLAUDE_PROJECT_DIR": str(proj), "PATH": "/usr/bin:/bin", "SYSTEMROOT": "C:\\Windows"}
+    p = subprocess.run([sys.executable, str(HOOKS / "guard.py")], input="this is not json",
+                       capture_output=True, text=True, env=env)
+    assert p.returncode == 2 and "error" in p.stderr
+    rc, err = run_hook("guard.py", pre("Bash", ["not", "a", "dict"], proj), proj)
+    assert rc == 2 and "error" in err
