@@ -1,6 +1,8 @@
-"""Command line: python -m handoff.run label|features|leakage|train|evaluate|all|categories
+"""Command line: python -m handoff.run label|features|leakage|train|score|evaluate|all|categories
 
 Outputs go to reports/runs/<run_id>/. The latest run id is kept in reports/latest_run.txt.
+score: python -m handoff.run score --model reports/runs/<run_id>/model.joblib --run-id <new run>
+scores a saved model on the test features of the run (cutoff from --cutoff). It is not part of all.
 """
 import argparse
 import hashlib
@@ -9,7 +11,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import joblib
 import pandas as pd
+import sklearn
 import yaml
 
 from . import config as cfgmod
@@ -24,6 +28,7 @@ WHOSE_CALL = {
     "features": "agent recommends, person approves (features allowed)",
     "leakage": "agent decides the check, person reads the result",
     "train": "agent decides (model settings), person approves model type",
+    "score": "agent decides (scoring mechanics); the scoring cutoff came from the person on the command line",
     "evaluate": "person (who gets the offer: cut-off share)",
 }
 
@@ -186,8 +191,39 @@ def stage_train(ctx, tx):
     scores.to_csv(ctx.out / "scores_test.csv", index=False)
     _save_json(ctx.out / "train_info.json", {"features_used": cols, "train_rows": int(len(X_train)),
                                               "test_rows": int(len(X_test)), "seed": ctx.seed})
+    joblib.dump({"model": m, "features_used": cols, "seed": ctx.seed,
+                 "train_cutoff": str(ctx.train_cutoff.date()), "cutoff": str(ctx.cutoff.date()),
+                 "target": ctx.target, "horizon_days": ctx.horizon,
+                 "sklearn_version": sklearn.__version__, "run_id": ctx.run_id}, ctx.out / "model.joblib")
     return (f"trained HistGradientBoostingClassifier on {len(X_train)} train rows, {len(cols)} features",
             f"train {len(X_train)} rows / test {len(X_test)} rows")
+
+
+def stage_score(ctx, tx):
+    """Score a saved model on this run's test features. No training."""
+    if not ctx.model_path or not Path(ctx.model_path).exists():
+        raise SystemExit(f"score needs --model pointing to a saved model.joblib (got {ctx.model_path!r})")
+    # joblib runs code on load: only load model files that train wrote in reports/runs/.
+    b = joblib.load(ctx.model_path)
+    if b["target"] != ctx.target or int(b["horizon_days"]) != ctx.horizon:
+        raise SystemExit(f"saved model is for target {b['target']!r}, horizon {b['horizon_days']}; "
+                         f"this run is {ctx.target!r}, horizon {ctx.horizon}")
+    if b["sklearn_version"] != sklearn.__version__:
+        print(f"  WARNING model saved with sklearn {b['sklearn_version']}, running {sklearn.__version__}")
+    X_test, y_test = _load_xy(ctx, "test")
+    cols = b["features_used"]
+    scores = pd.DataFrame({
+        "household_id": X_test.index, "label": y_test.to_numpy(),
+        "baseline": model.baseline_score(X_test),
+        "model": model.model_score(b["model"], X_test[cols]),
+    })
+    scores.to_csv(ctx.out / "scores_test.csv", index=False)
+    _save_json(ctx.out / "scoring_info.json", {
+        "model_path": str(ctx.model_path), "source_run_id": b["run_id"], "source_train_cutoff": b["train_cutoff"],
+        "source_cutoff": b["cutoff"], "seed": b["seed"], "sklearn_version": b["sklearn_version"],
+        "scoring_cutoff": str(ctx.cutoff.date()), "test_rows": int(len(X_test))})
+    return (f"scored saved model from run {b['run_id']} at cutoff {ctx.cutoff.date()}, no retraining",
+            f"test {len(X_test)} rows")
 
 
 def stage_evaluate(ctx, tx):
@@ -228,7 +264,7 @@ def _plot_calibration(cal, path):
 
 
 STAGE_FUNCS = {"label": stage_label, "features": stage_features, "leakage": stage_leakage,
-               "train": stage_train, "evaluate": stage_evaluate}
+               "train": stage_train, "score": stage_score, "evaluate": stage_evaluate}
 
 
 # ---- main ---------------------------------------------------------------------
@@ -249,7 +285,8 @@ def run_stage(ctx, name, tx, args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m handoff.run")
-    p.add_argument("stage", choices=STAGES + ["all", "categories"])
+    p.add_argument("stage", choices=STAGES + ["score", "all", "categories"])
+    p.add_argument("--model", help="saved model.joblib for the score stage")
     p.add_argument("--config")
     p.add_argument("--raw-dir")
     p.add_argument("--reports-dir")
@@ -264,6 +301,7 @@ def main(argv=None):
     args = p.parse_args(argv)
 
     ctx = Ctx(args)
+    ctx.model_path = args.model
     if ctx.pending:
         print("NOTE draft run: these calls are not approved yet: " + ", ".join(ctx.pending))
         if args.strict:

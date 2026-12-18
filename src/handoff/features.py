@@ -22,9 +22,12 @@ FEATURE_SPEC = {
     "cat_trips_last_12w": (84, "baskets with the target category in the last 12 weeks"),
     "cat_spend_share": (None, "target-category spend / total spend, all history"),
     "discount_share": (None, "discount dollars / (sales + discount dollars), all history"),
+    "trip_gap_std": (None, "std dev of days between distinct shopping dates, all history (blank if under 3 shopping dates)"),
+    "cat_coupon_disc_12w": (84, "coupon_disc + coupon_match_disc dollars on target-category rows in the last 12 weeks, positive (0 if none)"),
 }
 
 DISCOUNT_COLS = ["retail_disc", "coupon_disc", "coupon_match_disc"]
+COUPON_COLS = ["coupon_disc", "coupon_match_disc"]  # manufacturer and match coupons; not retail_disc
 
 
 def _count_trips(df, name):
@@ -69,12 +72,18 @@ def build_features(tx, cutoff, target, households=None, extra_builders=None):
     d = disc.groupby(pos["household_id"]).sum()
     cols["discount_share"] = d / (spend + d).replace(0, np.nan)
 
+    trip_days = h.drop_duplicates(["household_id", "date"]).sort_values("date")
+    cols["trip_gap_std"] = trip_days.groupby("household_id")["date"].apply(lambda s: s.diff().dt.days.std())
+
+    cat12 = window(cat, 84)
+    cols["cat_coupon_disc_12w"] = cat12[COUPON_COLS].abs().sum(axis=1).groupby(cat12["household_id"]).sum()
+
     X = pd.DataFrame(index=hh)
     for name, s in cols.items():
         X[name] = s.reindex(hh)
     X["avg_basket_spend"] = X["spend_total"] / X["trips_total"].replace(0, np.nan)
     for name in ["trips_last_4w", "trips_last_8w", "trips_last_12w", "spend_last_12w",
-                 "cat_trips_last_4w", "cat_trips_last_12w"]:
+                 "cat_trips_last_4w", "cat_trips_last_12w", "cat_coupon_disc_12w"]:
         X[name] = X[name].fillna(0)
     X["cat_spend_share"] = X["cat_spend_share"].fillna(0)
     X["discount_share"] = X["discount_share"].fillna(0)
